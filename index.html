@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NRI Retirement Match Scorecard</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f3ef;
+    --surface: #ffffff;
+    --border: #e2ddd6;
+    --gold: #b07d2e;
+    --gold-light: #c9973e;
+    --gold-dim: rgba(176, 125, 46, 0.10);
+    --red: #c93030;
+    --amber: #c97a10;
+    --green: #2a8f6a;
+    --blue: #2f6fcc;
+    --text: #1a1814;
+    --muted: #7a7168;
+    --card: #ffffff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Noise texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.4;
+  }
+
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 48px 24px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 56px;
+    animation: fadeDown 0.8s ease both;
+  }
+
+  .badge {
+    display: inline-block;
+    background: var(--gold-dim);
+    border: 1px solid rgba(201,168,76,0.3);
+    color: var(--gold);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    padding: 6px 16px;
+    border-radius: 2px;
+    margin-bottom: 20px;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.2rem, 5vw, 3.4rem);
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-bottom: 16px;
+  }
+
+  h1 span { color: var(--gold); }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 300;
+    max-width: 480px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  /* Progress bar */
+  .progress-track {
+    background: var(--border);
+    height: 2px;
+    border-radius: 2px;
+    margin-bottom: 48px;
+    overflow: hidden;
+    animation: fadeIn 1s ease 0.3s both;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--gold-light));
+    border-radius: 2px;
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    width: 0%;
+  }
+
+  .progress-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-align: right;
+    margin-bottom: 8px;
+  }
+
+  /* Section */
+  .section {
+    margin-bottom: 40px;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .section-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Question card */
+  .q-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    margin-bottom: 16px;
+    transition: border-color 0.2s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+  }
+
+  .q-card:hover { border-color: rgba(176,125,46,0.35); box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+
+  .q-label {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--text);
+    margin-bottom: 16px;
+    line-height: 1.5;
+  }
+
+  .q-label strong {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    font-weight: 400;
+    letter-spacing: 0.1em;
+    display: block;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+
+  /* Options */
+  .options {
+    display: grid;
+    gap: 8px;
+  }
+
+  .option {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--muted);
+    text-align: left;
+  }
+
+  .option:hover {
+    border-color: rgba(176,125,46,0.4);
+    color: var(--text);
+    background: rgba(176,125,46,0.05);
+  }
+
+  .option.selected {
+    border-color: var(--gold);
+    background: var(--gold-dim);
+    color: var(--text);
+  }
+
+  .option-dot {
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+    margin-top: 1px;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .option.selected .option-dot {
+    background: var(--gold);
+    border-color: var(--gold);
+  }
+
+  .option.selected .option-dot::after {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    background: var(--bg);
+    border-radius: 50%;
+  }
+
+  /* Score display toggle */
+  .score-hint {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-left: auto;
+    opacity: 0.5;
+  }
+
+  /* CTA Button */
+  .cta-wrap {
+    text-align: center;
+    margin: 48px 0;
+  }
+
+  .btn-calc {
+    background: var(--gold);
+    color: #ffffff;
+    border: none;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 16px 48px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-calc:hover {
+    background: var(--gold-light);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(176,125,46,0.25);
+  }
+
+  .btn-calc:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  /* Results panel */
+  #results {
+    display: none;
+    animation: fadeUp 0.8s ease both;
+  }
+
+  .score-header {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 40px;
+    text-align: center;
+    margin-bottom: 32px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .score-header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% -20%, rgba(176,125,46,0.07) 0%, transparent 70%);
+  }
+
+  .score-ring {
+    width: 140px;
+    height: 140px;
+    margin: 0 auto 24px;
+    position: relative;
+  }
+
+  .score-ring svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+
+  .score-ring circle {
+    fill: none;
+    stroke-width: 8;
+    stroke-linecap: round;
+  }
+
+  .ring-bg { stroke: #e2ddd6; }
+  .ring-fill {
+    stroke: var(--gold);
+    stroke-dasharray: 0 339;
+    transition: stroke-dasharray 1.5s cubic-bezier(0.4, 0, 0.2, 1) 0.3s;
+  }
+
+  .score-number {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .score-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 3rem;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--gold);
+  }
+
+  .score-max {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    margin-top: 2px;
+  }
+
+  .grade-label {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .grade-desc {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 300;
+    max-width: 400px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  /* Category scores */
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .cat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+  }
+
+  .cat-name {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .cat-score {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .cat-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .cat-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1) 0.5s;
+    width: 0%;
+  }
+
+  /* Recommendations */
+  .rec-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .rec-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .rec-icon {
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+  }
+
+  .rec-content h4 {
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+
+  .rec-content p {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .sev-critical { background: rgba(201,48,48,0.08); color: var(--red); border: 1px solid rgba(201,48,48,0.18); }
+  .sev-warning  { background: rgba(201,122,16,0.08); color: var(--amber); border: 1px solid rgba(201,122,16,0.18); }
+  .sev-good     { background: rgba(42,143,106,0.08); color: var(--green); border: 1px solid rgba(42,143,106,0.18); }
+  .sev-info     { background: rgba(47,111,204,0.08); color: var(--blue); border: 1px solid rgba(47,111,204,0.18); }
+
+  .color-critical { color: var(--red); }
+  .color-warning  { color: var(--amber); }
+  .color-good     { color: var(--green); }
+
+  .reset-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    padding: 12px 32px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 32px;
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .reset-btn:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  /* Footer note */
+  .footer-note {
+    text-align: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    margin-top: 48px;
+    opacity: 0.5;
+    line-height: 1.6;
+  }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  .section:nth-child(1) { animation-delay: 0.1s; }
+  .section:nth-child(2) { animation-delay: 0.2s; }
+  .section:nth-child(3) { animation-delay: 0.3s; }
+  .section:nth-child(4) { animation-delay: 0.4s; }
+  .section:nth-child(5) { animation-delay: 0.5s; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="badge">NRI Financial Clarity</div>
+    <h1>Retirement <span>Match</span> Scorecard</h1>
+    <p class="subtitle">Assess how well your retirement strategy is calibrated for the NRI reality — two countries, two tax systems, one life plan.</p>
+  </div>
+
+  <div id="quiz">
+    <div class="progress-label" id="progress-label">0 / 20 ANSWERED</div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+
+    <!-- SECTION 1: RETIREMENT GEOGRAPHY -->
+    <div class="section">
+      <div class="section-title">01 — Retirement Geography</div>
+
+      <div class="q-card">
+        <div class="q-label">
+          <strong>Q1 · Destination Clarity</strong>
+          How clearly have you defined where you will retire and modeled the costs?
+        </div>
+        <div class="options" data-qid="q1">
+          <button class="option" data-score="10" data-cat="geo" onclick="select(this)"><span class="option-dot"></span>Clear country + target year + modeled monthly expenses in that currency</button>
+          <button class="option" data-score="6" data-cat="geo" onclick="select(this)"><span class="option-dot"></span>Leaning toward a country but no formal expense model yet</button>
+          <button class="option" data-score="3" data-cat="geo" onclick="select(this)"><span class="option-dot"></span>Split retirement (India + US) — both sides partially planned</button>
+          <button class="option" data-score="1" data-cat="geo" onclick="select(this)"><span class="option-dot"></span>No clear plan — keeping all options open</button>
+        </div>
+      </div>
+
+      <div class="q-card">
+        <div class="q-label">
+          <strong>Q2 · Immigration Status & Clarity</strong>
+          What is your current status, and how clearly does your plan account for it?
+        </div>
+        <div class="options" data-qid="q2">
+          <button class="option" data-score="10" data-cat="geo" onclick="select(this)"><span class="option-dot"></span>US citizen — full retirement flexibility, estate planning in place</button>
+          <button class="option" data-score="8" data-cat="geo" onclick="select(this)"><span class="option-dot"></span>Green card holder — building long-term US roots</button>
+          <button class="option" data-score="6" data-cat="geo" onclick="select(this)"><span class="option-dot"></span>Temporary visa (H1B/L1) but return to India planned with year in mind</button>
+          <button class="option" data-score="3" data-cat="geo" onclick="select(this)"><span class="option-dot"></span>Temporary visa, path unclear — retirement plan not adjusted for this</button>
+        </div>
+      </div>
+
+      <div class="q-card">
+        <div class="q-label">
+          <strong>Q3 · Housing Plan for Retirement</strong>
+          How aligned is your India housing situation with your actual retirement plan?
+        </div>
+        <div class="options" data-qid="q3">
+          <button class="option" data-score="10" data-cat="geo" onclick="select(this)"><span class="option-dot"></span>Own a home in my intended retirement city — or have decided to rent by choice</button>
+          <button class="option" data-score="7" data-cat="geo" onclick="select(this)"><span class="option-dot"></span>Own property in India but not necessarily in retirement city</button>
+          <button class="option" data-score="4" data-cat="geo" onclick="select(this)"><span class="option-dot"></span>Planning to buy — but no numbers or timeline yet</button>
+          <button class="option" data-score="2" data-cat="geo" onclick="select(this)"><span class="option-dot"></span>No housing plan — will figure out later</button>
+        </div>
+      </div>
+
+      <div class="q-card">
+        <div class="q-label">
+          <strong>Q4 · RNOR Window Planning</strong>
+          If you plan to return to India, are you aware of the RNOR tax status and its benefits?
+        </div>
+        <div class="options" data-qid="q4">
+          <button class="option" data-score="10" data-cat="geo" onclick="select(this)"><span class="option-dot"></span>Yes — return year planned, RNOR window understood, and I'm structuring accounts around it</button>
+          <button class="option" data-score="6" data-cat="geo" onclick="select(this)"><span class="option-dot"></span>Return likely — aware of RNOR but haven't structured for it yet</button>
+          <button class="option" data-score="3" data-cat="geo" onclick="select(this)"><span class="option-dot"></span>Maybe returning someday — RNOR not yet on my radar</button>
+          <button class="option" data-score="8" data-cat="geo" onclick="select(this)"><span class="option-dot"></span>Not returning to India — RNOR not applicable to my plan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 2: TAX STRATEGY -->
+    <div class="section">
+      <div class="section-title">02 — Cross-Border Tax Strategy</div>
+
+      <div class="q-card">
+        <div class="q-label">
+          <strong>Q5 · DTAA Application</strong>
+          Have you modeled how the India-USA DTAA affects your retirement income — Social Security, 401k distributions, dividends, and interest?
+        </div>
+        <div class="options" data-qid="q5">
+          <button class="option" data-score="10" data-cat="tax" onclick="select(this)"><span class="option-dot"></span>Yes — modeled withdrawals under India vs US residency using DTAA rules</button>
+          <button class="option" data-score="6" data-cat="tax" onclick="select(this)"><span class="option-dot"></span>Know the treaty exists and covers SS / 401k / dividends — haven't modeled yet</button>
+          <button class="option" data-score="3" data-cat="tax" onclick="select(this)"><span class="option-dot"></span>Heard of it — unclear how income types are treated</button>
+          <button class="option" data-score="0" data-cat="tax" onclick="select(this)"><span class="option-dot"></span>Not familiar with the DTAA at all</button>
+        </div>
+      </div>
+
+      <div class="q-card">
+        <div class="q-label">
+          <strong>Q6 · US Retirement Account Utilization</strong>
+          Are you maximizing your US employer plan and IRA contributions?
+        </div>
+        <div class="options" data-qid="q6">
+          <button class="option" data-score="10" data-cat="tax" onclick="select(this)"><span class="option-dot"></span>Yes — maxing employer plan + IRA (or backdoor Roth) every eligible year</button>
+          <button class="option" data-score="7" data-cat="tax" onclick="select(this)"><span class="option-dot"></span>Maxing employer plan but not contributing to IRA</button>
+          <button class="option" data-score="4" data-cat="tax" onclick="select(this)"><span class="option-dot"></span>Contributing to employer plan but below the maximum</button>
+          <button class="option" data-score="1" data-cat="tax" onclick="select(this)"><span class="option-dot"></span>Minimal or no contribution to US retirement accounts</button>
+        </div>
+      </div>
+
+      <div class="q-card">
+        <div class="q-label">
+          <strong>Q7 · India Account Structure</strong>
+          Are your India bank accounts correctly structured as NRE / NRO?
+        </div>
+        <div class="options" data-qid="q7">
+          <button class="option" data-score="10" data-cat="tax" onclick="select(this)"><span class="option-dot"></span>Yes — NRE for remittances (fully repatriable, interest tax-free in India), NRO for local income</button>
+          <button class="option" data-score="5" data-cat="tax" onclick="select(this)"><span class="option-dot"></span>Have one type but not both, or partially converted</button>
+          <button class="option" data-score="1" data-cat="tax" onclick="select(this)"><span class="option-dot"></span>Still holding resident savings accounts — not yet converted (may create compliance issues)</button>
+          <button class="option" data-score="4" data-cat="tax" onclick="select(this)"><span class="option-dot"></span>No India accounts — all assets are US-based</button>
+        </div>
+      </div>
+
+      <div class="q-card">
+        <div class="q-label">
+          <strong>Q8 · FBAR / FATCA Compliance</strong>
+          Are you filing required US foreign account disclosures?
+        </div>
+        <div class="options" data-qid="q8">
+          <button class="option" data-score="10" data-cat="tax" onclick="select(this)"><span class="option-dot"></span>Yes — filing FBAR (FinCEN 114) and Form 8938 annually as required</button>
+          <button class="option" data-score="8" data-cat="tax" onclick="select(this)"><span class="option-dot"></span>Accounts are below the reporting threshold — confirmed with my CPA</button>
+          <button class="option" data-score="5" data-cat="tax" onclick="select(this)"><span class="option-dot"></span>Filing one but unsure whether the other applies to me</button>
+          <button class="option" data-score="0" data-cat="tax" onclick="select(this)"><span class="option-dot"></span>Not filing — unaware of the requirement or have been ignoring it</button>
+        </div>
+      </div>
+
+      <div class="q-card">
+        <div class="q-label">
+          <strong>Q9 · PFIC Exposure</strong>
+          Do you hold Indian mutual funds (including NRE/NRO-linked MFs) while filing US taxes?
+        </div>
+        <div class="options" data-qid="q9">
+          <button class="option" data-score="10" data-cat="tax" onclick="select(this)"><span class="option-dot"></span>No Indian MFs — or yes, but handled with a CPA who knows PFIC rules</button>
+          <button class="option" data-score="5" data-cat="tax" onclick="select(this)"><span class="option-dot"></span>Unsure whether my India investments qualify as PFICs</button>
+          <button class="option" data-score="0" data-cat="tax" onclick="select(this)"><span class="option-dot"></span>Yes, I hold Indian mutual funds — and I've never heard of PFIC</button>
+          <button class="option" data-score="8" data-cat="tax" onclick="select(this)"><span class="option-dot"></span>Not applicable — I don't hold any Indian market investments</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 3: ASSET ALLOCATION -->
+    <div class="section">
+      <div class="section-title">03 — Asset Allocation & Currency Risk</div>
+
+      <div class="q-card">
+        <div class="q-label">
+          <strong>Q10 · USD vs INR Split</strong>
+          What percentage of your net worth is in India (INR-denominated)?
+        </div>
+        <div class="options" data-qid="q10">
+          <button class="option" data-score="9" data-cat="alloc" onclick="select(this)"><span class="option-dot"></span>25–40% in India — balanced for mixed or India-leaning retirement</button>
+          <button class="option" data-score="7" data-cat="alloc" onclick="select(this)"><span class="option-dot"></span>10–24% in India — mostly US-based, aligned with US retirement plan</button>
+          <button class="option" data-score="5" data-cat="alloc" onclick="select(this)"><span class="option-dot"></span>40–60% in India — significant India exposure</button>
+          <button class="option" data-score="2" data-cat="alloc" onclick="select(this)"><span class="option-dot"></span>Under 10% or over 60% — heavily concentrated in one currency</button>
+        </div>
+      </div>
+
+      <div class="q-card">
+        <div class="q-label">
+          <strong>Q11 · INR Depreciation Strategy</strong>
+          How are you accounting for INR's long-term decline relative to USD?
+        </div>
+        <div class="options" data-qid="q11">
+          <button class="option" data-score="10" data-cat="alloc" onclick="select(this)"><span class="option-dot"></span>Intentionally oversizing India corpus to compensate for ~3–4% annual INR depreciation</button>
+          <button class="option" data-score="7" data-cat="alloc" onclick="select(this)"><span class="option-dot"></span>Retiring in India — INR depreciation is lower risk for daily expenses, but I account for USD-linked costs (travel, imports, kids abroad)</button>
+          <button class="option" data-score="4" data-cat="alloc" onclick="select(this)"><span class="option-dot"></span>Aware of the risk but haven't formally adjusted my allocation</button>
+          <button class="option" data-score="1" data-cat="alloc" onclick="select(this)"><span class="option-dot"></span>Haven't considered this at all</button>
+        </div>
+      </div>
+
+      <div class="q-card">
+        <div class="q-label">
+          <strong>Q12 · India Retirement Instruments</strong>
+          Are you utilizing India's tax-advantaged vehicles (EPF, PPF, NPS)?
+        </div>
+        <div class="options" data-qid="q12">
+          <button class="option" data-score="8" data-cat="alloc" onclick="select(this)"><span class="option-dot"></span>Active NPS contributor or have a substantial PPF balance I'm tracking</button>
+          <button class="option" data-score="5" data-cat="alloc" onclick="select(this)"><span class="option-dot"></span>Have old EPF / PPF balance — not actively contributing</button>
+          <button class="option" data-score="3" data-cat="alloc" onclick="select(this)"><span class="option-dot"></span>Minimal or dormant India retirement accounts</button>
+          <button class="option" data-score="1" data-cat="alloc" onclick="select(this)"><span class="option-dot"></span>No India-side retirement accounts</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 4: HEALTHCARE & FAMILY -->
+    <div class="section">
+      <div class="section-title">04 — Healthcare & Family Obligations</div>
+
+      <div class="q-card">
+        <div class="q-label">
+          <strong>Q13 · Healthcare Cost Plan</strong>
+          Do you have a retirement healthcare plan with estimated annual costs?
+        </div>
+        <div class="options" data-qid="q13">
+          <button class="option" data-score="10" data-cat="health" onclick="select(this)"><span class="option-dot"></span>Yes — estimated annual healthcare cost modeled, whether India private insurance or US Medicare + Medigap</button>
+          <button class="option" data-score="7" data-cat="health" onclick="select(this)"><span class="option-dot"></span>Know the Medicare rules and gaps (premiums, Medigap, Part D) — haven't run the numbers yet</button>
+          <button class="option" data-score="4" data-cat="health" onclick="select(this)"><span class="option-dot"></span>Rough plan — know which country I'll use but no cost estimate</button>
+          <button class="option" data-score="1" data-cat="health" onclick="select(this)"><span class="option-dot"></span>No healthcare plan for retirement yet</button>
+        </div>
+      </div>
+
+      <div class="q-card">
+        <div class="q-label">
+          <strong>Q14 · Parent Care Budget</strong>
+          Have you budgeted for aging parent support in India?
+        </div>
+        <div class="options" data-qid="q14">
+          <button class="option" data-score="10" data-cat="health" onclick="select(this)"><span class="option-dot"></span>Parents financially independent — no support obligation expected</button>
+          <button class="option" data-score="7" data-cat="health" onclick="select(this)"><span class="option-dot"></span>Some support likely — already built into my retirement corpus</button>
+          <button class="option" data-score="3" data-cat="health" onclick="select(this)"><span class="option-dot"></span>Significant support expected — not yet modeled in my plan</button>
+          <button class="option" data-score="1" data-cat="health" onclick="select(this)"><span class="option-dot"></span>Full financial responsibility expected — completely unaccounted for</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 5: RETIREMENT INCOME -->
+    <div class="section">
+      <div class="section-title">05 — Retirement Income Blueprint</div>
+
+      <div class="q-card">
+        <div class="q-label">
+          <strong>Q15 · Withdrawal Sequencing</strong>
+          Do you have a tax-optimized, cross-border withdrawal plan?
+        </div>
+        <div class="options" data-qid="q15">
+          <button class="option" data-score="10" data-cat="income" onclick="select(this)"><span class="option-dot"></span>Yes — mapped which accounts to draw from, in what order, under which residency scenario</button>
+          <button class="option" data-score="6" data-cat="income" onclick="select(this)"><span class="option-dot"></span>Know the accounts but haven't sequenced them for tax efficiency</button>
+          <button class="option" data-score="3" data-cat="income" onclick="select(this)"><span class="option-dot"></span>Will figure it out closer to retirement</button>
+          <button class="option" data-score="0" data-cat="income" onclick="select(this)"><span class="option-dot"></span>No plan — just accumulating and hoping for the best</button>
+        </div>
+      </div>
+
+      <div class="q-card">
+        <div class="q-label">
+          <strong>Q16 · Sequence-of-Returns Risk</strong>
+          Do you have a cash buffer or glide path to protect against a market crash in early retirement?
+        </div>
+        <div class="options" data-qid="q16">
+          <button class="option" data-score="10" data-cat="income" onclick="select(this)"><span class="option-dot"></span>Yes — 2–3 years of expenses in safe assets + a plan for what to do if markets drop early</button>
+          <button class="option" data-score="6" data-cat="income" onclick="select(this)"><span class="option-dot"></span>About 1 year of buffer in cash or stable instruments</button>
+          <button class="option" data-score="2" data-cat="income" onclick="select(this)"><span class="option-dot"></span>No buffer — fully invested, would need to sell equities if income stopped</button>
+          <button class="option" data-score="8" data-cat="income" onclick="select(this)"><span class="option-dot"></span>Pension / annuity / rental income covers base expenses — market buffer less critical</button>
+        </div>
+      </div>
+
+      <div class="q-card">
+        <div class="q-label">
+          <strong>Q17 · Social Security Planning</strong>
+          Have you factored US Social Security into your retirement math?
+        </div>
+        <div class="options" data-qid="q17">
+          <button class="option" data-score="10" data-cat="income" onclick="select(this)"><span class="option-dot"></span>Yes — estimated benefit, know optimal claiming age, and accounted for DTAA treatment if retiring to India</button>
+          <button class="option" data-score="7" data-cat="income" onclick="select(this)"><span class="option-dot"></span>Will qualify — haven't optimized the claiming strategy yet</button>
+          <button class="option" data-score="3" data-cat="income" onclick="select(this)"><span class="option-dot"></span>Unclear if I have enough work credits — haven't checked</button>
+          <button class="option" data-score="2" data-cat="income" onclick="select(this)"><span class="option-dot"></span>Won't qualify or not factoring it into my plan</button>
+        </div>
+      </div>
+
+      <div class="q-card">
+        <div class="q-label">
+          <strong>Q18 · Retirement Corpus Target</strong>
+          Have you calculated how much you need to retire?
+        </div>
+        <div class="options" data-qid="q18">
+          <button class="option" data-score="10" data-cat="income" onclick="select(this)"><span class="option-dot"></span>Yes — separate expense targets for India and US scenarios, with inflation and currency assumptions</button>
+          <button class="option" data-score="7" data-cat="income" onclick="select(this)"><span class="option-dot"></span>Have a rough corpus number — using the 25× annual expense rule</button>
+          <button class="option" data-score="3" data-cat="income" onclick="select(this)"><span class="option-dot"></span>Some idea but not formally modeled</button>
+          <button class="option" data-score="0" data-cat="income" onclick="select(this)"><span class="option-dot"></span>No target — saving what I can without a goal</button>
+        </div>
+      </div>
+
+      <div class="q-card">
+        <div class="q-label">
+          <strong>Q19 · Estate Planning & Nominees</strong>
+          Are your US and India accounts, wills, and beneficiary nominations in order?
+        </div>
+        <div class="options" data-qid="q19">
+          <button class="option" data-score="10" data-cat="income" onclick="select(this)"><span class="option-dot"></span>Yes — US will/trust, India will, and all account beneficiaries updated and cross-border consistent</button>
+          <button class="option" data-score="7" data-cat="income" onclick="select(this)"><span class="option-dot"></span>Beneficiaries updated on all accounts — no formal wills yet</button>
+          <button class="option" data-score="3" data-cat="income" onclick="select(this)"><span class="option-dot"></span>Some documents exist but outdated or incomplete</button>
+          <button class="option" data-score="0" data-cat="income" onclick="select(this)"><span class="option-dot"></span>Nothing in place — no nominees, no will</button>
+        </div>
+      </div>
+
+      <div class="q-card">
+        <div class="q-label">
+          <strong>Q20 · Cross-Border Advisor</strong>
+          Do you have a financial advisor with NRI cross-border expertise?
+        </div>
+        <div class="options" data-qid="q20">
+          <button class="option" data-score="10" data-cat="income" onclick="select(this)"><span class="option-dot"></span>Yes — advisor (or team) with both US and India cross-border planning experience</button>
+          <button class="option" data-score="6" data-cat="income" onclick="select(this)"><span class="option-dot"></span>US-only CFP or CPA — no India expertise</button>
+          <button class="option" data-score="4" data-cat="income" onclick="select(this)"><span class="option-dot"></span>India-side SEBI advisor only — no US expertise</button>
+          <button class="option" data-score="1" data-cat="income" onclick="select(this)"><span class="option-dot"></span>No advisor — fully self-managed</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="cta-wrap">
+      <button class="btn-calc" id="calcBtn" onclick="calculate()" disabled>Calculate My Score</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results">
+    <div class="score-header">
+      <div class="score-ring">
+        <svg viewBox="0 0 120 120">
+          <circle class="ring-bg" cx="60" cy="60" r="54"/>
+          <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="54"/>
+        </svg>
+        <div class="score-number">
+          <div class="score-num" id="scoreNum">0</div>
+          <div class="score-max">/ 100</div>
+        </div>
+      </div>
+      <div class="grade-label" id="gradeLabel"></div>
+      <div class="grade-desc" id="gradeDesc"></div>
+    </div>
+
+    <div class="cat-grid" id="catGrid"></div>
+
+    <div class="section">
+      <div class="section-title">Actionable Recommendations</div>
+      <div class="rec-list" id="recList"></div>
+    </div>
+
+    <button class="reset-btn" onclick="resetQuiz()">↺ Retake Scorecard</button>
+  </div>
+
+  <div class="footer-note">
+    For educational purposes only · Not financial or tax advice<br>
+    Consult a SEBI-registered advisor and a CPA with NRI expertise for personalized guidance
+  </div>
+
+</div>
+
+<script>
+const answers = {};
+const TOTAL_Q = 20;
+
+function select(btn) {
+  const group = btn.closest('.options');
+  const qid = group.dataset.qid;
+  group.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+  btn.classList.add('selected');
+  answers[qid] = {
+    score: parseInt(btn.dataset.score),
+    cat: btn.dataset.cat,
+    text: btn.innerText.trim()
+  };
+  updateProgress();
+}
+
+function updateProgress() {
+  const count = Object.keys(answers).length;
+  document.getElementById('progress-label').textContent = `${count} / ${TOTAL_Q} ANSWERED`;
+  const pct = (count / TOTAL_Q) * 100;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('calcBtn').disabled = count < TOTAL_Q;
+}
+
+// Category max raw scores (sum of max possible per question per category)
+const catMax = { geo: 40, tax: 50, alloc: 27, health: 20, income: 60 };
+// Weighted out-of scores shown in UI
+const catWeights = { geo: 20, tax: 25, alloc: 15, health: 15, income: 25 };
+
+function calculate() {
+  const cats = { geo:{raw:0}, tax:{raw:0}, alloc:{raw:0}, health:{raw:0}, income:{raw:0} };
+  for (const q in answers) {
+    cats[answers[q].cat].raw += answers[q].score;
+  }
+  let totalScore = 0;
+  const catData = {};
+  for (const c in cats) {
+    const pct = Math.min(cats[c].raw / catMax[c], 1);
+    const weighted = Math.round(pct * catWeights[c]);
+    totalScore += weighted;
+    catData[c] = { pct: Math.round(pct * 100), weighted, weight: catWeights[c] };
+  }
+  totalScore = Math.min(totalScore, 100);
+  showResults(totalScore, catData);
+}
+
+const CAT_LABELS = {
+  geo: 'Retirement Geography',
+  tax: 'Tax Strategy',
+  alloc: 'Asset Allocation',
+  health: 'Healthcare & Family',
+  income: 'Retirement Income'
+};
+
+function showResults(score, catData) {
+  document.getElementById('quiz').style.display = 'none';
+  const res = document.getElementById('results');
+  res.style.display = 'block';
+
+  setTimeout(() => {
+    const circumference = 2 * Math.PI * 54;
+    const dash = (score / 100) * circumference;
+    document.getElementById('ringFill').style.strokeDasharray = `${dash} ${circumference}`;
+  }, 100);
+
+  let n = 0;
+  const interval = setInterval(() => {
+    n = Math.min(n + 2, score);
+    document.getElementById('scoreNum').textContent = n;
+    if (n >= score) clearInterval(interval);
+  }, 20);
+
+  let grade, desc, ringColor;
+  if (score >= 85) {
+    grade = 'Optimized'; desc = 'Your retirement strategy is well-calibrated for cross-border NRI life. You\'ve done the hard work — now focus on fine-tuning.'; ringColor = '#2a8f6a';
+  } else if (score >= 70) {
+    grade = 'On Track'; desc = 'Solid foundations in place. A few meaningful gaps remain — addressing them now compounds significantly by the time you retire.'; ringColor = '#b07d2e';
+  } else if (score >= 50) {
+    grade = 'Needs Work'; desc = 'You\'re saving but likely leaving money on the table. Tax inefficiencies and cross-border gaps are costing you.'; ringColor = '#c97a10';
+  } else {
+    grade = 'At Risk'; desc = 'Significant planning gaps could derail your retirement goals. Start with tax compliance and account structuring — the earlier, the better.'; ringColor = '#c93030';
+  }
+
+  document.getElementById('gradeLabel').textContent = grade;
+  document.getElementById('gradeLabel').style.color = ringColor;
+  document.getElementById('ringFill').style.stroke = ringColor;
+  document.getElementById('gradeDesc').textContent = desc;
+
+  const colors = { geo:'#2f6fcc', tax:'#b07d2e', alloc:'#7b5cc4', health:'#2a8f6a', income:'#c97a10' };
+  const catGrid = document.getElementById('catGrid');
+  catGrid.innerHTML = '';
+  for (const c in catData) {
+    const d = catData[c];
+    const col = colors[c];
+    catGrid.innerHTML += `
+      <div class="cat-card">
+        <div class="cat-name">${CAT_LABELS[c]}</div>
+        <div class="cat-score" style="color:${col}">${d.weighted}<span style="font-size:1rem;color:var(--muted)">/${d.weight}</span></div>
+        <div class="cat-bar"><div class="cat-fill" style="background:${col};width:${d.pct}%"></div></div>
+      </div>`;
+  }
+
+  buildRecs(score);
+}
+
+function buildRecs(score) {
+  const recs = [];
+  const a = {};
+  for (const q in answers) a[q] = answers[q].score;
+
+  // Determine retirement country intent from Q1
+  const indiaIntent = a.q1 === 10; // clear India plan
+  const usIntent = !indiaIntent && a.q1 !== 3; // lean US or unclear
+
+  // ── GEOGRAPHY ──────────────────────────────────────────────────────────
+  if (a.q1 <= 1)
+    recs.push({ sev:'critical', icon:'🗺️', title:'Define Your Retirement Destination First', body:'Everything else — corpus size, account structure, tax strategy — depends on knowing where you\'ll live. Start with a country, a rough year, and a monthly expense estimate. Even a working draft beats a blank page.' });
+
+  if (a.q4 === 3 && indiaIntent)
+    recs.push({ sev:'warning', icon:'🔄', title:'Plan Your RNOR Window Before You Return', body:'When you move back to India after 9+ years abroad, you qualify for Resident but Not Ordinarily Resident (RNOR) status for up to 3 years. During this window, your foreign income remains tax-free in India. Timing your return and account liquidations around this window can save significantly.' });
+
+  // ── TAX ────────────────────────────────────────────────────────────────
+  if (a.q5 <= 3)
+    recs.push({ sev:'critical', icon:'📋', title:'Model Your Withdrawals Under the India-USA DTAA', body:'The treaty covers Social Security (reduced US tax if India-resident), 401k / pension distributions, and dividend / interest income differently. A CPA who has modeled cross-border NRI withdrawals can show you the residency scenario that minimizes your combined tax burden.' });
+
+  if (a.q6 <= 4)
+    recs.push({ sev:'critical', icon:'📊', title:'Max Your Employer Plan and IRA Every Year', body:'These accounts reduce your taxable income today and carry DTAA protections when you eventually withdraw as an India resident. Contributing below the annual limit is one of the most common and costly NRI mistakes — you cannot go back and contribute for past years.' });
+
+  if (a.q7 === 1)
+    recs.push({ sev:'critical', icon:'🏦', title:'Convert Resident India Accounts to NRE / NRO', body:'Holding resident savings accounts after becoming an NRI may create compliance issues under FEMA. NRE accounts are fully repatriable and interest is tax-free in India. NRO accounts are for India-sourced income (rent, dividends). Speak with your bank — most conversions are straightforward.' });
+
+  if (a.q8 === 0)
+    recs.push({ sev:'critical', icon:'🔴', title:'Get Current on FBAR and FATCA Filings', body:'If your India accounts have exceeded reporting thresholds in any year, non-filing may create significant exposure. The IRS Streamlined Filing Procedure exists specifically for non-willful non-filers — consult a CPA who has experience with it before the situation compounds.' });
+
+  if (a.q9 === 5)
+    recs.push({ sev:'critical', icon:'⚠️', title:'Check Your India Investments for PFIC Status', body:'Indian mutual funds (including those inside NRE/NRO accounts) are typically classified as Passive Foreign Investment Companies (PFICs) by the IRS, triggering punitive US tax treatment. This is one of the most common and costly NRI traps. Ask your CPA if any of your India holdings qualify — and how to handle them.' });
+
+  // ── ALLOCATION ─────────────────────────────────────────────────────────
+  if (a.q10 === 2)
+    recs.push({ sev:'warning', icon:'⚖️', title:'Rebalance Your India-US Allocation', body:'Heavy concentration in one currency introduces unnecessary risk. A general framework: if retiring in India, keep 30–40% of corpus in INR assets. If staying in the US, India exposure above 20% may be more than you need. Match the split to where your expenses will actually be.' });
+
+  if (a.q11 <= 4)
+    recs.push({ sev:'warning', icon:'💱', title:'Size Your India Corpus for Long-Term INR Depreciation', body:'Even if you plan to retire in India, INR depreciation affects you through kids supporting from abroad, travel, imported goods, and any USD-linked costs. Historically, INR has depreciated against the dollar over multi-decade periods. Build that assumption into your corpus math.' });
+
+  if (a.q12 === 1)
+    recs.push({ sev:'info', icon:'🇮🇳', title:'Activate Your NPS Account', body:'The National Pension System is available to NRIs and offers market-linked returns with tax deductions under Section 80CCD. Tier 1 contributions lock in until 60, but the tax benefit and compounding make it worth considering alongside your US 401k — especially if you plan to return to India.' });
+
+  // ── HEALTHCARE ─────────────────────────────────────────────────────────
+  if (a.q13 === 1) {
+    if (indiaIntent)
+      recs.push({ sev:'warning', icon:'🏥', title:'Lock In Your India Healthcare Cost Estimate', body:'Private comprehensive health insurance in India is affordable relative to the US, but costs vary significantly by city, coverage, and age at entry. Get quotes now — premiums rise steeply with age, and pre-existing condition loading can make late enrollment costly.' });
+    else
+      recs.push({ sev:'warning', icon:'🏥', title:'Model Your Healthcare Costs Through Retirement', body:'Medicare covers a meaningful share of costs but not all — there are premiums, deductibles, and coverage gaps that Medigap or Medicare Advantage plans address at additional cost. If you retire before 65, ACA marketplace coverage can be significant. Build a realistic annual healthcare number into your retirement model.' });
+  }
+
+  if (a.q14 === 3)
+    recs.push({ sev:'warning', icon:'👨‍👩‍👧', title:'Build a Parent Care Buffer Into Your Corpus', body:'Unplanned parent support is one of the most common retirement derailments for NRIs. Even a modest care budget — medicine, occasional hospitalization, help at home — can add up significantly over years. Consider a dedicated buffer in your India-side corpus and explore senior citizen health insurance for your parents.' });
+
+  // ── INCOME ─────────────────────────────────────────────────────────────
+  if (a.q15 === 0)
+    recs.push({ sev:'critical', icon:'🔀', title:'Build a Cross-Border Withdrawal Sequence', body:'The order in which you draw down accounts has a large tax impact. A common NRI framework: start with taxable brokerage (long-term capital gains rates), then 401k / Traditional IRA (ordinary income), and delay Roth and Social Security as long as possible. Under DTAA, your India residency status when withdrawing also changes the math.' });
+
+  if (a.q16 === 2)
+    recs.push({ sev:'warning', icon:'🛡️', title:'Build Your Sequence-of-Returns Defense', body:'A market crash in the first 3–5 years of retirement can permanently impair a portfolio — even if markets recover later. A 2–3 year cash or short-duration bond buffer lets you avoid selling equities at the worst time. This is often more important than optimizing returns during accumulation.' });
+
+  if (a.q17 <= 3)
+    recs.push({ sev:'info', icon:'💰', title:'Optimize Your Social Security Claiming Strategy', body:'Check your benefit estimate at ssa.gov/myaccount. If you have 40 work credits, you qualify. Delaying your claim past full retirement age increases your monthly benefit meaningfully each year. If you retire to India, the DTAA affects how US Social Security is taxed — your CPA should model both scenarios.' });
+
+  if (a.q18 === 0)
+    recs.push({ sev:'warning', icon:'🎯', title:'Set a Retirement Corpus Target — Now', body:'The 25x annual expense rule is a useful starting point. Build two numbers: one for a US retirement, one for an India retirement. They will be very different — and the gap may inform your country decision. Without a target, you\'re optimizing without a finish line.' });
+
+  if (a.q19 === 0)
+    recs.push({ sev:'critical', icon:'📜', title:'Estate Planning Cannot Wait — Especially for NRIs', body:'Cross-border estates are complex. Without proper beneficiary nominations on US accounts, a US will (or trust if needed), and an India will, assets can be tied up for years. Beneficiary designations on 401k and IRA accounts override your will — make sure they\'re current and consistent with your actual wishes.' });
+
+  if (a.q20 === 1)
+    recs.push({ sev:'info', icon:'👤', title:'Find a Cross-Border NRI Advisor', body:'FEMA, DTAA, PFIC, and US estate law all interact in ways that a US-only or India-only advisor can\'t fully navigate. Look for a SEBI-registered advisor in India paired with a US CFP or CPA who has worked with NRI clients. A one-time comprehensive review is often worth more than years of DIY optimization.' });
+
+  if (score >= 85)
+    recs.push({ sev:'good', icon:'✅', title:'Strong Foundation — Now Fine-Tune', body:'Consider Roth conversion ladders in any low-income years before retirement. Review your estate documents across both jurisdictions for consistency. If retiring to India, model your exact RNOR window and which accounts to liquidate during it.' });
+
+  const list = document.getElementById('recList');
+  list.innerHTML = '';
+  recs.slice(0, 9).forEach((r, i) => {
+    list.innerHTML += `
+      <div class="rec-item" style="animation-delay:${0.1*i}s">
+        <div class="rec-icon sev-${r.sev}">${r.icon}</div>
+        <div class="rec-content">
+          <h4>${r.title}</h4>
+          <p>${r.body}</p>
+        </div>
+      </div>`;
+  });
+}
+
+function resetQuiz() {
+  for (const q in answers) delete answers[q];
+  document.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('quiz').style.display = 'block';
+  updateProgress();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
